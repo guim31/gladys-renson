@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
 ### Added
 
 - Renson Endura Delta ventilation units on the local network, through their local API: CO2, air quality
@@ -25,4 +27,5 @@ the notes of the version's GitHub Release.
 - "Check the units" button in the configuration.
 - Documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-renson/commits/main
+[Unreleased]: https://github.com/guim31/gladys-renson/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-renson/releases/tag/v1.0.0
