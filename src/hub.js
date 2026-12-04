@@ -12,7 +12,7 @@ import { addressOf } from './config.js';
 import { buildDevice, deviceIds, deviceName, deviceValues, FEATURE_KEYS } from './devices.js';
 import { ProblemLog } from './problems.js';
 import { RensonClient, RensonError } from './renson/client.js';
-import { FIELDS, LEVELS, MANUAL, MODES, describeUnit, readingsOf } from './renson/unit.js';
+import { FIELDS, LEVELS, MANUAL, MODES, describeUnit, macId, readingsOf } from './renson/unit.js';
 import { ActionFailure, CONNECTION_TEXT, ERRORS, triggerText } from './texts.js';
 
 const logger = createLogger({ name: 'renson' });
@@ -91,6 +91,8 @@ export class RensonHub {
     this.config = config;
     await this.restore();
     this.syncLinks();
+    // First: a Gladys refusing a call below must not leave the units unread.
+    this.startTimers();
     await this.readAll();
     this.pruneRecords();
     await this.save();
@@ -99,7 +101,6 @@ export class RensonHub {
     await this.publishTransports();
     await this.publishConnectionStatus();
     this.requestWidgetRefresh();
-    this.startTimers();
     logger.info(
       `Started: ${config.hosts.length} address(es), ${this.reachableCount()} unit(s) answering`,
     );
@@ -108,6 +109,9 @@ export class RensonHub {
   /** Gladys came back (restart, network): it may have lost what was published. */
   async resync(config) {
     this.config = config;
+    if (!this.pollTimer) {
+      this.startTimers();
+    }
     this.gladys.forgetPublishedStates();
     for (const record of this.records.values()) {
       record.published = {};
@@ -127,7 +131,7 @@ export class RensonHub {
     await this.readAll();
     this.pruneRecords();
     await this.save();
-    if (previous?.pollSeconds !== config.pollSeconds) {
+    if (previous?.pollSeconds !== config.pollSeconds || !this.pollTimer) {
       this.startTimers();
     }
     // New units, or names in another language for the Discovery list.
@@ -193,7 +197,9 @@ export class RensonHub {
       record.name = typeof saved.name === 'string' ? saved.name : null;
       record.firmware = typeof saved.firmware === 'string' ? saved.firmware : null;
       record.caps = { co2: saved.caps?.co2 === true, iaq: saved.caps?.iaq === true };
-      record.filterAlert = saved.filterAlert === true;
+      record.filterAlertDays = Number.isFinite(saved.filterAlertDays)
+        ? saved.filterAlertDays
+        : null;
     }
   }
 
@@ -206,7 +212,7 @@ export class RensonHub {
         name: record.name,
         firmware: record.firmware,
         caps: record.caps,
-        filterAlert: record.filterAlert,
+        filterAlertDays: record.filterAlertDays,
       };
     }
     return this.store.save({ units });
@@ -225,7 +231,11 @@ export class RensonHub {
       readings: null,
       reachable: null,
       published: {},
-      filterAlert: false,
+      // Days left when the filter trigger fired (null: armed). It fires again
+      // only once the days left go above that (the counter was reset).
+      filterAlertDays: null,
+      // End of a boost started here (the unit may keep its timer text).
+      boostUntil: null,
       // null until the first CO2 reading: a level already high at start does
       // not fire (no transition seen).
       co2High: null,
@@ -251,6 +261,8 @@ export class RensonHub {
             timeoutMs: this.timings.requestTimeoutMs,
           }),
           values: new Map(),
+          queue: Promise.resolve(),
+          duplicate: false,
           unitId: [...this.records.values()].find((record) => record.address === key)?.id ?? null,
           failures: 0,
           lastRead: 0,
@@ -348,8 +360,22 @@ export class RensonHub {
     return this.polling;
   }
 
+  /**
+   * Run `fn` alone on a link: reads and commands of one unit never overlap,
+   * so a read started before a command cannot publish the old state after it.
+   */
+  exclusive(link, fn) {
+    const run = link.queue.then(fn);
+    link.queue = run.catch(() => {});
+    return run;
+  }
+
   /** Read one address, publish what changed. Never rejects on a unit failure. */
-  async refresh(link) {
+  refresh(link) {
+    return this.exclusive(link, () => this.read(link));
+  }
+
+  async read(link) {
     link.lastRead = this.now();
     let values;
     try {
@@ -361,6 +387,11 @@ export class RensonHub {
       await this.linkFailed(link, err);
       return null;
     }
+    // Another unit at this address: forget the values of the previous one.
+    const incoming = macId(values.get(FIELDS.MAC));
+    if (incoming && link.unitId && incoming !== link.unitId) {
+      link.values.clear();
+    }
     // ModifiedItems may only carry what changed: keep the values seen before.
     for (const [name, value] of values) {
       link.values.set(name, value);
@@ -369,6 +400,20 @@ export class RensonHub {
     // A unit without a MAC address in its answer is keyed on its address.
     const id = unit.id ?? addressId(link.address);
     let record = this.records.get(id);
+    // The same unit configured twice (IP and name): the first address that
+    // answered keeps it, this one is ignored.
+    const owner = record ? this.links.get(record.address) : null;
+    if (owner && owner !== link && owner.unitId === id && owner.failures === 0) {
+      link.failures = 0;
+      link.duplicate = true;
+      logger.debug(`${link.address} is ${owner.address} again: ignored`);
+      return null;
+    }
+    link.duplicate = false;
+    if (owner && owner !== link && owner.unitId === id) {
+      // The unit moved (DHCP) and its old address does not answer.
+      owner.unitId = null;
+    }
     let structureChanged = false;
     if (!record) {
       record = this.createRecord(id, link.address);
@@ -431,7 +476,9 @@ export class RensonHub {
 
   async linkFailed(link, err) {
     link.failures += 1;
-    const record = link.unitId ? this.records.get(link.unitId) : null;
+    const owned = link.unitId ? this.records.get(link.unitId) : null;
+    // A unit now read at another address is not lost with this one.
+    const record = owned && this.linkOf(owned) === link ? owned : null;
     logger.debug(`${link.address}: ${err.message}`);
     if (link.failures < this.timings.unreachableAfter && record?.reachable === true) {
       return;
@@ -534,8 +581,8 @@ export class RensonHub {
     const texts = triggerText(this.config.language);
     if (typeof filterDays === 'number') {
       const due = filterDays <= this.config.filterWarningDays;
-      if (due && !record.filterAlert) {
-        record.filterAlert = true;
+      if (due && record.filterAlertDays === null) {
+        record.filterAlertDays = filterDays;
         await this.save();
         logger.info(`${this.label(record)}: filter to replace (${filterDays} days left)`);
         this.track(
@@ -545,8 +592,8 @@ export class RensonHub {
             message: texts.filter(this.label(record), filterDays),
           }),
         );
-      } else if (!due && record.filterAlert) {
-        record.filterAlert = false;
+      } else if (record.filterAlertDays !== null && filterDays > record.filterAlertDays && !due) {
+        record.filterAlertDays = null;
         await this.save();
       }
     }
@@ -579,18 +626,20 @@ export class RensonHub {
     if (!link) {
       throw new ActionFailure(ERRORS.unknownDevice);
     }
-    try {
-      for (const [name, value] of writes) {
-        await link.client.setVar(name, value);
+    await this.exclusive(link, async () => {
+      try {
+        for (const [name, value] of writes) {
+          await link.client.setVar(name, value);
+        }
+      } catch (err) {
+        if (err instanceof RensonError) {
+          logger.warn(`${this.label(record)}: command failed: ${err.message}`);
+          throw new ActionFailure(err.code === 'http' ? ERRORS.refused : ERRORS.unreachable);
+        }
+        throw err;
       }
-    } catch (err) {
-      if (err instanceof RensonError) {
-        logger.warn(`${this.label(record)}: command failed: ${err.message}`);
-        throw new ActionFailure(err.code === 'http' ? ERRORS.refused : ERRORS.unreachable);
-      }
-      throw err;
-    }
-    await this.refresh(link);
+      await this.read(link);
+    });
   }
 
   async setValue(device, feature, value) {
@@ -649,7 +698,21 @@ export class RensonHub {
     }
     logger.info(`${this.label(record)}: level ${lvl} for ${min} min`);
     await this.send(record, [[FIELDS.TIMER, `${min} min ${MANUAL.level(lvl)}`]]);
-    return new Date(this.now() + min * 60_000);
+    record.boostUntil = this.now() + min * 60_000;
+    return new Date(record.boostUntil);
+  }
+
+  /**
+   * The running timer of a unit, or null. A boost started here ends at its
+   * own end time, even if the unit keeps the timer text (not verified on a
+   * real unit).
+   */
+  activeTimer(record) {
+    const timer = record.readings?.timer ?? null;
+    if (!timer || (record.boostUntil !== null && this.now() >= record.boostUntil)) {
+      return null;
+    }
+    return timer;
   }
 
   /** After a filter change: days left = the filter interval of the unit. */
@@ -676,7 +739,7 @@ export class RensonHub {
       return {
         address: link.address,
         label: record ? this.label(record) : null,
-        reachable: link.failures === 0 && record?.reachable === true,
+        reachable: link.failures === 0 && (link.duplicate || record?.reachable === true),
       };
     });
     if (!hosts.some((entry) => entry.reachable)) {

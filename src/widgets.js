@@ -5,7 +5,8 @@
 // sensors. What the widget adds: the unit at a glance (mode, level, the
 // running timer and its end, the filter days left in the warning color, the
 // bypass), and one-tap buttons for the program, Breeze, a boost run by the
-// unit's own timer, and (hidden by default) the filter counter reset.
+// unit's own timer, and (not shown by default) the filter counter reset.
+// Settings hide the tiles, the status list and each button.
 //
 // Budget (8 components, 2 texts, 1 status, 4 buttons): a caption, two to
 // four live tiles (as the buttons leave room), one status list, up to four
@@ -74,6 +75,16 @@ export function boostMinutes(settings) {
 const enabled = (settings, key, fallback) =>
   typeof settings?.[key] === 'boolean' ? settings[key] : fallback;
 
+// The buttons of the `buttons` setting (values are permanent).
+export const BUTTONS = ['program', 'breeze', 'boost', 'filter_reset'];
+export const DEFAULT_BUTTONS = ['program', 'breeze', 'boost'];
+
+/** The buttons chosen in the widget settings, in display order. */
+export function buttonsOf(settings) {
+  const chosen = Array.isArray(settings?.buttons) ? settings.buttons : DEFAULT_BUTTONS;
+  return BUTTONS.filter((button) => chosen.includes(button));
+}
+
 function message(text, language) {
   return {
     ttl_seconds: 300,
@@ -90,14 +101,17 @@ async function get(hub, { settings, language = 'en' }) {
     return message(settings?.device ? TEXT.unknown : TEXT.pick, language);
   }
   const readings = record.readings ?? {};
+  const timer = hub.activeTimer(record);
+  const buttons = buttonsOf(settings);
   const ids = deviceIds(hub.gladys, record.id);
   const names = namesFor(language);
 
+  // "Not answering" first: the core cuts a caption over 80 characters.
   const caption = [hub.label(record), record.address];
   if (record.reachable === false) {
-    caption.push(t(TEXT.unreachable, language));
+    caption.unshift(t(TEXT.unreachable, language));
   }
-  const components = [{ type: 'text', variant: 'caption', text: caption.join(' · ') }];
+  const components = [{ type: 'text', variant: 'caption', text: caption.join(' · ').slice(0, 80) }];
 
   const tiles = [
     record.caps.co2 && [FEATURE_KEYS.CO2, 'wind'],
@@ -106,14 +120,13 @@ async function get(hub, { settings, language = 'en' }) {
     [FEATURE_KEYS.OUTDOOR_TEMPERATURE, 'sun'],
   ].filter(Boolean);
   // The core budget is 8 components: the tiles give way to the buttons shown.
-  const buttonCount =
-    (enabled(settings, 'show_controls', true) ? 3 : 0) +
-    (enabled(settings, 'show_filter_reset', false) ? 1 : 0);
-  for (const [key, icon] of tiles.slice(0, 8 - 2 - buttonCount)) {
+  const showStatus = enabled(settings, 'show_status', true);
+  const room = 8 - 1 - (showStatus ? 1 : 0) - buttons.length;
+  for (const [key, icon] of enabled(settings, 'show_tiles', true) ? tiles.slice(0, room) : []) {
     components.push({
       type: 'value',
       device_feature: ids.feature(key),
-      label: names[key].slice(0, 24),
+      label: names[key],
       icon,
     });
   }
@@ -135,11 +148,11 @@ async function get(hub, { settings, language = 'en' }) {
       color: readings.level >= 3 ? WIDGET_COLORS.INFO : WIDGET_COLORS.NEUTRAL,
     });
   }
-  if (readings.timer) {
+  if (timer) {
     items.push({
       label: t(TEXT.timer, language),
       icon: 'clock',
-      value: `${levelText(readings.timer.level, language)} · ${readings.timer.minutes} min`,
+      value: `${levelText(timer.level, language)} · ${timer.minutes} min`,
       color: WIDGET_COLORS.INFO,
     });
   }
@@ -160,43 +173,34 @@ async function get(hub, { settings, language = 'en' }) {
       color: WIDGET_COLORS.NEUTRAL,
     });
   }
-  if (items.length > 0) {
+  if (showStatus && items.length > 0) {
     components.push({ type: 'status', items });
   }
 
-  if (enabled(settings, 'show_controls', true)) {
-    components.push(
-      {
-        type: 'button',
-        label: t(TEXT.auto, language),
-        icon: readings.mode === 'auto' && !readings.timer ? ACTIVE_ICON : 'calendar',
-        style: 'secondary',
-        action: { key: ACTIONS.AUTO },
-      },
-      {
-        type: 'button',
-        label: t(TEXT.breeze, language),
-        icon: readings.mode === 'breeze' ? ACTIVE_ICON : 'sunset',
-        style: 'secondary',
-        action: { key: ACTIONS.BREEZE },
-      },
-      {
-        type: 'button',
-        label: `${t(TEXT.boost, language)} ${boostMinutes(settings)} min`,
-        icon: readings.timer ? ACTIVE_ICON : 'zap',
-        style: 'secondary',
-        action: { key: ACTIONS.BOOST },
-      },
-    );
-  }
-  if (enabled(settings, 'show_filter_reset', false)) {
-    components.push({
-      type: 'button',
+  const specs = {
+    program: {
+      label: t(TEXT.auto, language),
+      icon: readings.mode === 'auto' && !timer ? ACTIVE_ICON : 'calendar',
+      action: { key: ACTIONS.AUTO },
+    },
+    breeze: {
+      label: t(TEXT.breeze, language),
+      icon: readings.mode === 'breeze' && !timer ? ACTIVE_ICON : 'sunset',
+      action: { key: ACTIONS.BREEZE },
+    },
+    boost: {
+      label: `${t(TEXT.boost, language)} ${boostMinutes(settings)} min`,
+      icon: timer ? ACTIVE_ICON : 'zap',
+      action: { key: ACTIONS.BOOST },
+    },
+    filter_reset: {
       label: t(TEXT.resetFilter, language),
       icon: 'refresh-cw',
-      style: 'secondary',
       action: { key: ACTIONS.RESET_FILTER, confirm: true },
-    });
+    },
+  };
+  for (const button of buttons) {
+    components.push({ type: 'button', style: 'secondary', ...specs[button] });
   }
   return { ttl_seconds: 60, components };
 }

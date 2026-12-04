@@ -17,7 +17,13 @@ import {
 import { BOOST_MINUTES, TRIGGERS } from '../src/hub.js';
 import { LEVELS } from '../src/renson/unit.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
-import { BOOST_DURATIONS, DEFAULT_BOOST_MINUTES, WIDGETS } from '../src/widgets.js';
+import {
+  BOOST_DURATIONS,
+  BUTTONS,
+  DEFAULT_BOOST_MINUTES,
+  DEFAULT_BUTTONS,
+  WIDGETS,
+} from '../src/widgets.js';
 import { createWorld } from './helpers/world.js';
 
 const manifest = JSON.parse(
@@ -103,6 +109,12 @@ test('the select options of the configuration are the values the code knows', ()
     BOOST_DURATIONS.map(String),
   );
   assert.equal(boost.default, String(DEFAULT_BOOST_MINUTES));
+  const buttons = widget.settings.find((field) => field.key === 'buttons');
+  assert.deepEqual(
+    buttons.options.map((o) => o.value),
+    BUTTONS,
+  );
+  assert.deepEqual(buttons.default, DEFAULT_BUTTONS);
   const level = manifest.scene_actions[0].fields.find((field) => field.key === 'level');
   assert.deepEqual(
     level.options.map((o) => o.value),

@@ -35,6 +35,8 @@ export class FakeRenson {
     // `down`: connections are dropped; `status`: answer this HTTP status.
     this.down = false;
     this.status = 200;
+    // Milliseconds before the answer to a read (a slow unit).
+    this.readDelayMs = 0;
     // The level of the week program, shown when the unit is in auto.
     this.programLevel = 3;
     this.sockets = new Set();
@@ -93,8 +95,12 @@ export class FakeRenson {
         return;
       }
       if (req.method === 'GET' && req.url === DATA_PATH) {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ModifiedItems: this.items }));
+        // The answer is what the unit holds when the request arrives.
+        const body = JSON.stringify({ ModifiedItems: this.items });
+        setTimeout(() => {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(body);
+        }, this.readDelayMs);
         return;
       }
       const match = req.url.match(/^\/JSON\/Vars\/([^?]+)\?index0=0&index1=0&index2=0$/);

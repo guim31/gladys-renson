@@ -50,8 +50,10 @@ export function registerHandlers(gladys, options = {}) {
         await hub.resync(config);
         return;
       }
-      started = true;
       await hub.start(config);
+      // Only now: a start that failed (Gladys refused a call) is tried again
+      // at the next connection.
+      started = true;
     } catch (err) {
       logger.error('Initialization failed', err);
       await gladys.setConnectionStatus(false, INIT_FAILED).catch(() => {});

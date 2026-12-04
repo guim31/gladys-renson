@@ -27,7 +27,7 @@
       "description": {
         "en": "Gladys reads the Renson Endura Delta on your local network, through the local API of the unit, without the Renson cloud. Connect the unit to your network (cable or Wi-Fi module) and enter its IP address below (a fixed address in your router is best). Not affiliated with Renson.",
         "fr": "Gladys lit la Renson Endura Delta sur votre réseau local, par l'API locale de l'unité, sans le cloud Renson. Raccordez l'unité à votre réseau (câble ou module Wi-Fi) puis saisissez son adresse IP ci-dessous (une adresse fixe dans votre box est préférable). Sans lien avec Renson.",
-        "de": "Gladys liest die Renson Endura Delta in deinem lokalen Netz über die lokale API des Geräts, ohne die Renson-Cloud. Verbinde das Gerät mit deinem Netz (Kabel oder WLAN-Modul) und gib unten seine IP-Adresse ein (am besten eine feste Adresse im Router). Keine Verbindung zu Renson.",
+        "de": "Gladys liest die Renson Endura Delta in deinem lokalen Netz über die lokale API des Geräts, ohne die Renson-Cloud. Verbinde das Gerät mit deinem Netz (Kabel oder WLAN-Modul) und gib unten seine IP-Adresse ein (am besten eine feste Adresse im Router). Kein offizielles Renson-Produkt.",
         "es": "Gladys lee la Renson Endura Delta en su red local, a través de la API local de la unidad, sin la nube de Renson. Conecte la unidad a su red (cable o módulo Wi-Fi) e introduzca su dirección IP abajo (mejor una dirección fija en su router). Sin relación con Renson."
       },
       "links": [
@@ -638,28 +638,78 @@
           ]
         },
         {
-          "key": "show_controls",
+          "key": "buttons",
+          "type": "multi_select",
+          "label": {
+            "en": "Buttons",
+            "fr": "Boutons",
+            "de": "Tasten",
+            "es": "Botones"
+          },
+          "required": false,
+          "default": ["program", "breeze", "boost"],
+          "options": [
+            {
+              "value": "program",
+              "label": {
+                "en": "Program",
+                "fr": "Programme",
+                "de": "Programm",
+                "es": "Programa"
+              }
+            },
+            {
+              "value": "breeze",
+              "label": {
+                "en": "Breeze",
+                "fr": "Breeze",
+                "de": "Breeze",
+                "es": "Breeze"
+              }
+            },
+            {
+              "value": "boost",
+              "label": {
+                "en": "Boost",
+                "fr": "Boost",
+                "de": "Boost",
+                "es": "Impulso"
+              }
+            },
+            {
+              "value": "filter_reset",
+              "label": {
+                "en": "Filter replaced",
+                "fr": "Filtre changé",
+                "de": "Filter gewechselt",
+                "es": "Filtro cambiado"
+              }
+            }
+          ]
+        },
+        {
+          "key": "show_tiles",
           "type": "boolean",
           "label": {
-            "en": "Show the Program, Breeze and Boost buttons",
-            "fr": "Afficher les boutons Programme, Breeze et Boost",
-            "de": "Tasten Programm, Breeze und Boost anzeigen",
-            "es": "Mostrar los botones Programa, Breeze e Impulso"
+            "en": "Show the measurement tiles",
+            "fr": "Afficher les tuiles de mesure",
+            "de": "Messwert-Kacheln anzeigen",
+            "es": "Mostrar las casillas de medida"
           },
           "required": false,
           "default": true
         },
         {
-          "key": "show_filter_reset",
+          "key": "show_status",
           "type": "boolean",
           "label": {
-            "en": "Show the \"Filter replaced\" button",
-            "fr": "Afficher le bouton « Filtre changé »",
-            "de": "Taste „Filter gewechselt“ anzeigen",
-            "es": "Mostrar el botón «Filtro cambiado»"
+            "en": "Show the status list",
+            "fr": "Afficher la liste d'état",
+            "de": "Statusliste anzeigen",
+            "es": "Mostrar la lista de estado"
           },
           "required": false,
-          "default": false
+          "default": true
         }
       ],
       "action_timeout_seconds": 20

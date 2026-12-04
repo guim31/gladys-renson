@@ -15,6 +15,7 @@ import {
   deviceExternalId,
   featureId,
   startUnits,
+  FakeRenson,
 } from './helpers/world.js';
 
 const { CO2_IAQ, BASIC } = FIXTURES;
@@ -378,4 +379,91 @@ test('hub: a Gladys reconnection publishes everything again', async (t) => {
   await world.gladys.connect();
   await world.hub.idle();
   assert.ok(world.fake.states.length >= count + 11, 'every state sent again');
+});
+
+test('hub: a read started before a command never publishes the old state after it', async (t) => {
+  const world = await createdWorld(t);
+  const [unit] = world.units;
+  const device = deviceOf(world, CO2_IAQ);
+  unit.readDelayMs = 150;
+  world.clock.now += 60_000;
+  const poll = world.hub.pollAll();
+  const command = world.fake.setValue(device, featureOf(world, CO2_IAQ, FEATURE_KEYS.LEVEL), 4);
+  await Promise.all([poll, command]);
+  assert.equal(state(world, CO2_IAQ, FEATURE_KEYS.LEVEL), 4);
+  assert.equal(state(world, CO2_IAQ, FEATURE_KEYS.MODE), 'manual');
+});
+
+test('hub: a failed start (Gladys refusing) still reads the units, and is tried again', async (t) => {
+  const world = await createWorld({ connect: false, timers: true });
+  t.after(() => world.close());
+  let refuse = true;
+  const original = world.gladys.publishDiscoveredDevices.bind(world.gladys);
+  t.mock.method(world.gladys, 'publishDiscoveredDevices', async (devices) => {
+    if (refuse) {
+      throw new Error('Gladys is restarting');
+    }
+    return original(devices);
+  });
+  await world.gladys.connect();
+  await world.app.ready;
+  assert.notEqual(world.hub.pollTimer, null, 'the reading timer runs');
+  refuse = false;
+  await world.gladys.disconnect();
+  await world.gladys.connect();
+  await world.hub.idle();
+  assert.equal(world.fake.discoveredDevices.length, 1, 'the start was tried again');
+});
+
+test('hub: a unit moved to a new address is not lost with the old one', async (t) => {
+  const [unit] = await startUnits([CO2_IAQ]);
+  const world = await createdWorld(t, { units: [unit] });
+  // DHCP: the unit now answers at another port, the old address stays configured.
+  const moved = await new FakeRenson(CO2_IAQ).start();
+  t.after(() => moved.close());
+  unit.down = true;
+  await world.fake.configUpdated({
+    ...world.fake.config,
+    hosts: `${unit.address}, ${moved.address}`,
+  });
+  for (let i = 0; i < 3; i += 1) {
+    world.clock.now += 60_000;
+    await world.hub.pollAll();
+  }
+  assert.equal(world.fake.transports.at(-1).transport, 'local');
+  assert.equal(world.fake.connectionStatus.connected, true);
+  assert.equal(world.fake.discoveredDevices.length, 1);
+  assert.deepEqual(world.fake.discoveredDevices[0].params[0], {
+    name: 'IP_ADDRESS',
+    value: moved.address,
+  });
+});
+
+test('hub: the same unit configured twice is read once, without republishing', async (t) => {
+  const [unit] = await startUnits([CO2_IAQ]);
+  const world = await createdWorld(t, {
+    units: [unit],
+    config: { hosts: `${unit.address}, localhost:${unit.port}` },
+  });
+  const publications = world.fake.requests.filter((r) => r.path === '/discovered_device').length;
+  for (let i = 0; i < 3; i += 1) {
+    world.clock.now += 60_000;
+    await world.hub.pollAll();
+  }
+  assert.equal(
+    world.fake.requests.filter((r) => r.path === '/discovered_device').length,
+    publications,
+  );
+  assert.equal(world.fake.discoveredDevices.length, 1);
+});
+
+test('trigger filter_due: changing the warning does not fire again for the same filter', async (t) => {
+  const [unit] = await startUnits([BASIC]);
+  unit.set('Filter remaining time', '10');
+  const world = await createdWorld(t, { units: [unit], config: { filter_warning_days: '14' } });
+  await world.hub.idle();
+  await world.fake.configUpdated({ ...world.fake.config, filter_warning_days: '7' });
+  await world.fake.configUpdated({ ...world.fake.config, filter_warning_days: '30' });
+  await world.hub.idle();
+  assert.equal(world.fake.sceneEvents.filter((e) => e.key === 'filter_due').length, 1);
 });

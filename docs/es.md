@@ -86,7 +86,7 @@ El nivel y el modo también son acciones de aparato normales en las escenas («C
 El widget **Ventilación Renson** muestra la unidad de un vistazo: las casillas de CO2, humedad y temperaturas,
 el modo, el nivel, el temporizador en curso, los días restantes del filtro (en naranja cerca del final) y el
 bypass. Sus botones: **Programa** (Auto), **Breeze**, **Impulso** (nivel 4 durante 15, 30 o 60 minutos) y,
-oculto por defecto, **Filtro cambiado** (pide confirmación). Los ajustes ocultan los botones que no necesite.
+oculto por defecto, **Filtro cambiado** (pide confirmación). Los ajustes eligen los botones y pueden ocultar las casillas y la lista de estado.
 
 ## Límites
 

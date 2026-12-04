@@ -275,7 +275,7 @@ test('the documentation says it was developed without the hardware, and who is n
     assert.match(docs[lang], /github\.com\/guim31\/gladys-renson\/issues/);
     assert.match(
       docs[lang],
-      /not affiliated with Renson|sans lien avec Renson|keine Verbindung zu Renson|sin relación con Renson/i,
+      /not affiliated with Renson|sans lien avec Renson|kein offizielles Renson-Produkt|sin relación con Renson/i,
     );
   }
 });

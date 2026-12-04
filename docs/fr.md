@@ -86,7 +86,7 @@ Le niveau et le mode sont aussi des actions d'appareil ordinaires dans les scèn
 Le widget **Ventilation Renson** montre l'unité d'un coup d'œil : les tuiles CO2, humidité et températures, le
 mode, le niveau, la minuterie en cours, les jours restants du filtre (en orange près de la fin) et le bypass.
 Ses boutons : **Programme** (Auto), **Breeze**, **Boost** (niveau 4 pendant 15, 30 ou 60 minutes) et, masqué
-par défaut, **Filtre changé** (demande confirmation). Les réglages masquent les boutons inutiles.
+par défaut, **Filtre changé** (demande confirmation). Les réglages choisissent les boutons et peuvent masquer les tuiles et la liste d'état.
 
 ## Limites
 

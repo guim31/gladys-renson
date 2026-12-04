@@ -81,8 +81,8 @@ The level and the mode are also ordinary device actions in scenes ("Control a de
 
 The **Renson ventilation** widget shows the unit at a glance: the CO2, humidity and temperature tiles, the
 mode, the level, the running timer, the filter days left (in orange near the end) and the bypass. Its buttons:
-**Program** (Auto), **Breeze**, **Boost** (level 4 for 15, 30 or 60 minutes) and, hidden by default,
-**Filter replaced** (asks for confirmation). Settings hide the buttons you do not want.
+**Program** (Auto), **Breeze**, **Boost** (level 4 for 15, 30 or 60 minutes) and, not shown by default,
+**Filter replaced** (asks for confirmation). The settings choose the buttons, and can hide the tiles and the status list.
 
 ## Limits
 

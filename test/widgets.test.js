@@ -45,7 +45,11 @@ test('widget: the unit at a glance, tiles on existing features', async (t) => {
         .features.map((f) => f.external_id),
     );
     for (const language of ['en', 'fr', 'de', 'es']) {
-      const data = await content(world, { device, show_filter_reset: true }, language);
+      const data = await content(
+        world,
+        { device, buttons: ['program', 'breeze', 'boost', 'filter_reset'] },
+        language,
+      );
       checkBudget(data);
       for (const tile of data.components.filter((c) => c.device_feature)) {
         assert.ok(features.has(tile.device_feature), tile.device_feature);
@@ -83,15 +87,21 @@ test('widget: the unit at a glance, tiles on existing features', async (t) => {
   assert.equal(filter.color, 'warning');
 });
 
-test('widget: the settings hide the buttons, a missing unit is said', async (t) => {
+test('widget: the settings choose the buttons and hide the blocks, a missing unit is said', async (t) => {
   const world = await createdWorld(t);
   const device = deviceExternalId(world.gladys, FIXTURES.CO2_IAQ);
-  const none = await content(world, { device, show_controls: false });
+  const none = await content(world, { device, buttons: [] });
   assert.equal(none.components.filter((c) => c.type === 'button').length, 0);
-  const reset = await content(world, { device, show_controls: false, show_filter_reset: true });
+  assert.equal(none.components.filter((c) => c.type === 'value').length, 4, 'room for every tile');
+  const reset = await content(world, { device, buttons: ['filter_reset'] });
   assert.deepEqual(
     reset.components.filter((c) => c.type === 'button').map((c) => c.action),
     [{ key: ACTIONS.RESET_FILTER, confirm: true }],
+  );
+  const bare = await content(world, { device, show_tiles: false, show_status: false });
+  assert.deepEqual(
+    bare.components.map((c) => c.type),
+    ['text', 'button', 'button', 'button'],
   );
   const pick = await content(world, {}, 'de');
   assert.match(pick.components[0].text, /Wähle in den Einstellungen/);
@@ -136,4 +146,35 @@ test('widget: the buttons drive the unit, failures in red', async (t) => {
   ack = await world.fake.widgetAction('ventilation', ACTIONS.AUTO, {}, { settings: {} });
   assert.equal(ack.success, false);
   assert.match(ack.error.es, /Elija una unidad Renson/);
+});
+
+test('widget: a boost started here stops showing at its end, even if the unit keeps its timer text', async (t) => {
+  const world = await createdWorld(t);
+  const device = deviceExternalId(world.gladys, FIXTURES.CO2_IAQ);
+  await world.fake.sceneAction('boost', { device, level: '4', minutes: 15 });
+  const boostIcon = async () =>
+    (await content(world, { device })).components.find((c) => /Boost/.test(c.label ?? '')).icon;
+  assert.equal(await boostIcon(), 'check-circle');
+  world.clock.now += 16 * 60_000;
+  await world.hub.pollAll();
+  assert.equal(world.units[0].get('Ventilation timer'), '15 min Level4', 'the fake keeps the text');
+  assert.equal(await boostIcon(), 'zap');
+});
+
+test('widget: "not answering" comes first in the caption, which fits 80 characters', async (t) => {
+  const world = await createdWorld(t);
+  const device = deviceExternalId(world.gladys, FIXTURES.CO2_IAQ);
+  const created = world.fake.devices.find((d) => d.external_id === device);
+  await world.fake.deviceUpdated({
+    ...created,
+    name: 'Ventilation double flux du grenier au-dessus du garage',
+  });
+  world.units[0].down = true;
+  for (let i = 0; i < 2; i += 1) {
+    world.clock.now += 60_000;
+    await world.hub.pollAll();
+  }
+  const caption = (await content(world, { device }, 'fr')).components[0].text;
+  assert.ok(caption.startsWith('ne répond pas · Ventilation double flux'), caption);
+  assert.ok(caption.length <= 80);
 });

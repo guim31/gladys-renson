@@ -8,7 +8,7 @@ Netz, über die lokale API des Geräts (die, die die Renson-App zu Hause nutzt),
 > Bibliothek. Sag uns, was funktioniert und was nicht:
 > [github.com/guim31/gladys-renson/issues](https://github.com/guim31/gladys-renson/issues).
 
-Keine Verbindung zu Renson.
+Kein offizielles Renson-Produkt.
 
 ## Was du bekommst
 
@@ -86,8 +86,8 @@ Stufe und Modus sind in Szenen auch normale Geräteaktionen („Gerät steuern�
 Das Widget **Renson-Lüftung** zeigt das Gerät auf einen Blick: die Kacheln CO2, Luftfeuchtigkeit und
 Temperaturen, den Modus, die Stufe, den laufenden Timer, die Resttage des Filters (orange kurz vor dem Ende)
 und den Bypass. Seine Tasten: **Programm** (Auto), **Breeze**, **Boost** (Stufe 4 für 15, 30 oder 60 Minuten)
-und, standardmäßig ausgeblendet, **Filter gewechselt** (mit Bestätigung). Die Einstellungen blenden Tasten aus,
-die du nicht brauchst.
+und, standardmäßig ausgeblendet, **Filter gewechselt** (mit Bestätigung). Die Einstellungen wählen die Tasten und können
+die Kacheln und die Statusliste ausblenden.
 
 ## Grenzen
 

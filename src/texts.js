@@ -104,10 +104,11 @@ export const render = (table, ...args) =>
 
 export const RESULT_TEXT = {
   boost: {
-    en: (level, minutes) => `Level ${level} for ${minutes} min, then back to the program.`,
-    fr: (level, minutes) => `Niveau ${level} pendant ${minutes} min, puis retour au programme.`,
-    de: (level, minutes) => `Stufe ${level} für ${minutes} Min., dann zurück zum Programm.`,
-    es: (level, minutes) => `Nivel ${level} durante ${minutes} min, luego vuelve al programa.`,
+    en: (level, minutes) => `Level ${level} for ${minutes} min, then back to the previous mode.`,
+    fr: (level, minutes) =>
+      `Niveau ${level} pendant ${minutes} min, puis retour au mode précédent.`,
+    de: (level, minutes) => `Stufe ${level} für ${minutes} Min., dann zurück zum vorherigen Modus.`,
+    es: (level, minutes) => `Nivel ${level} durante ${minutes} min, luego vuelve al modo anterior.`,
   },
   filterReset: {
     en: (days) => `Filter counter reset: ${days} days.`,

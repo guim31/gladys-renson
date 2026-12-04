@@ -61,7 +61,9 @@ real HTTP; the Docker image built and run with the Gladys sandbox constraints (r
 256 MB), reading and driving the fake unit from another container on a bridge network.
 
 Not checked: a real unit. The write format comes from the library; the side effects of the writes on the
-unit's other values (current level, timer) are assumed from the field names.
+unit's other values (current level, timer) are assumed from the field names: in particular that the
+`Ventilation timer` text goes back to `0 min` at the end of a boost (the widget stops showing a boost started
+from Gladys at its end time anyway).
 
 ## Limitations
 
