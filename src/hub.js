@@ -236,6 +236,7 @@ export class RensonHub {
       filterAlertDays: null,
       // End of a boost started here (the unit may keep its timer text).
       boostUntil: null,
+      boostTimer: null,
       // null until the first CO2 reading: a level already high at start does
       // not fire (no transition seen).
       co2High: null,
@@ -266,6 +267,8 @@ export class RensonHub {
           unitId: [...this.records.values()].find((record) => record.address === key)?.id ?? null,
           failures: 0,
           lastRead: 0,
+          // True once a read of this address succeeded, false after a failure.
+          lastOk: false,
         });
       }
     }
@@ -403,7 +406,7 @@ export class RensonHub {
     // The same unit configured twice (IP and name): the first address that
     // answered keeps it, this one is ignored.
     const owner = record ? this.links.get(record.address) : null;
-    if (owner && owner !== link && owner.unitId === id && owner.failures === 0) {
+    if (owner && owner !== link && owner.unitId === id && owner.lastOk && owner.failures === 0) {
       link.failures = 0;
       link.duplicate = true;
       logger.debug(`${link.address} is ${owner.address} again: ignored`);
@@ -444,6 +447,17 @@ export class RensonHub {
     const before = widgetSignature(record);
     record.readings = readingsOf(link.values);
     link.failures = 0;
+    link.lastOk = true;
+    if (
+      record.boostTimer &&
+      (!record.readings.timer ||
+        record.readings.timer.level !== record.boostTimer.level ||
+        record.readings.timer.minutes > record.boostTimer.minutes)
+    ) {
+      // The boost written here is over, or another timer replaced it.
+      record.boostUntil = null;
+      record.boostTimer = null;
+    }
     const back = record.reachable !== true;
     record.reachable = true;
     if (this.problems.recover(`unit:${link.address}`, `${this.label(record)} answers again`)) {
@@ -476,6 +490,7 @@ export class RensonHub {
 
   async linkFailed(link, err) {
     link.failures += 1;
+    link.lastOk = false;
     const owned = link.unitId ? this.records.get(link.unitId) : null;
     // A unit now read at another address is not lost with this one.
     const record = owned && this.linkOf(owned) === link ? owned : null;
@@ -699,6 +714,7 @@ export class RensonHub {
     logger.info(`${this.label(record)}: level ${lvl} for ${min} min`);
     await this.send(record, [[FIELDS.TIMER, `${min} min ${MANUAL.level(lvl)}`]]);
     record.boostUntil = this.now() + min * 60_000;
+    record.boostTimer = { minutes: min, level: lvl };
     return new Date(record.boostUntil);
   }
 

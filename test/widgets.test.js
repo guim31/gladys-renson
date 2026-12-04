@@ -178,3 +178,23 @@ test('widget: "not answering" comes first in the caption, which fits 80 characte
   assert.ok(caption.startsWith('ne répond pas · Ventilation double flux'), caption);
   assert.ok(caption.length <= 80);
 });
+
+test('widget: after a boost from Gladys, a later timer from the Renson app shows again', async (t) => {
+  const world = await createdWorld(t);
+  const [unit] = world.units;
+  const device = deviceExternalId(world.gladys, FIXTURES.CO2_IAQ);
+  await world.fake.sceneAction('boost', { device, level: '4', minutes: 15 });
+  const timerRow = async () =>
+    (await content(world, { device })).components
+      .find((c) => c.type === 'status')
+      .items.find((i) => i.icon === 'clock');
+  world.clock.now += 16 * 60_000;
+  unit.set('Ventilation timer', '0 min Level4');
+  await world.hub.pollAll();
+  assert.equal(await timerRow(), undefined);
+  // The app starts its own timer: the end of the Gladys boost no longer hides it.
+  unit.set('Ventilation timer', '20 min Level2');
+  world.clock.now += 60_000;
+  await world.hub.pollAll();
+  assert.equal((await timerRow()).value, 'Level 2 · 20 min');
+});

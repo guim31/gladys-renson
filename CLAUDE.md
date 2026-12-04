@@ -290,7 +290,12 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   les ppb. `T21bis` (-63 °C dans la vraie réponse) n'est pas lu ; une température hors [-50, 80] est ignorée.
 - **Déclencheurs** : `filter_due` une fois par filtre (état persisté dans `/data`, réarmé quand les jours
   remontent) ; `co2_high` au franchissement montant, réarmé sous seuil − 100 ppm, jamais à la première
-  lecture (pas persisté : un redémarrage avec un CO2 déjà haut ne déclenche pas).
+  lecture (pas persisté : un redémarrage avec un CO2 déjà haut ne déclenche pas). Limite connue : le réarmement de
+  `filter_due` demande des jours restants au-dessus de ceux du déclenchement ; une durée de filtre réglée sous le
+  seuil d'alerte ne réarme donc jamais (cas absurde, laissé tel quel).
+- **Boost** : `boostUntil` / `boostTimer` (fin et contenu de la minuterie écrite ici) sont oubliés dès que
+  l'unité montre une autre minuterie ou plus aucune ; une minuterie lancée depuis l'app Renson s'affiche donc
+  toujours.
 - **Polling** : minuteur du conteneur (10 à 60 s, 30 par défaut comme HA) pour les unités ajoutées ; une
   unité non ajoutée n'est relue que toutes les 5 min (onglet Découverte).
 - **Widget** : budget de 8 composants ; les tuiles (CO2, humidité, températures) cèdent la place aux boutons

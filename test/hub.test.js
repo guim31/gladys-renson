@@ -467,3 +467,25 @@ test('trigger filter_due: changing the warning does not fire again for the same 
   await world.hub.idle();
   assert.equal(world.fake.sceneEvents.filter((e) => e.key === 'filter_due').length, 1);
 });
+
+test('hub: an address not read yet does not keep a unit that answers elsewhere', async (t) => {
+  const [first] = await startUnits([CO2_IAQ]);
+  const before = await createWorld({ units: [first] });
+  await createAll(before);
+  const created = before.fake.devices;
+  await before.app.stop();
+  // After a restart, the old address is slow and the same unit answers at a new one.
+  first.readDelayMs = 200;
+  const [second] = await startUnits([CO2_IAQ]);
+  const world = await createWorld({
+    units: [first, second],
+    created,
+    dataDir: before.dataDir,
+  });
+  t.after(() => world.close());
+  assert.equal(world.fake.discoveredDevices.length, 1);
+  assert.deepEqual(world.fake.discoveredDevices[0].params[0], {
+    name: 'IP_ADDRESS',
+    value: second.address,
+  });
+});
