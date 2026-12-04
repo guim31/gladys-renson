@@ -1,67 +1,113 @@
-# Template de démonstration
+# Renson Endura Delta
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Gladys lit et pilote une ventilation double flux **Renson Endura Delta** sur votre réseau local, par l'API
+locale de l'unité (celle qu'utilise l'application Renson à la maison), sans le cloud Renson.
+
+> Developed without the hardware: feedback welcome. Développée sans le matériel : vos retours sont les
+> bienvenus. L'intégration suit l'intégration Home Assistant `renson` et les vraies réponses de sa
+> bibliothèque. Dites-nous ce qui marche et ce qui ne marche pas :
+> [github.com/guim31/gladys-renson/issues](https://github.com/guim31/gladys-renson/issues).
+
+Sans lien avec Renson.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- La qualité de l'air : **CO2**, **Qualité de l'air (IAQ)** (un équivalent CO2, en ppm), **Humidité**,
+  **Température intérieure** (l'air extrait de la maison) et **Température extérieure**.
+- Le **Niveau de ventilation** (0 à 4) et le **Mode de ventilation**, pilotables depuis Gladys et les scènes.
+- Le filtre : **Durée de vie du filtre** (pourcentage) et **Filtre (jours restants)**.
+- **Bypass ouvert** (le bypass d'été fait entrer l'air frais sans récupération de chaleur) et
+  **Protection antigel**.
+- Deux déclencheurs de scène, deux actions de scène et un widget de tableau de bord.
+
+Une unité sans l'option de capteur CO2 ou IAQ (son type ne les cite pas) n'a pas de fonctionnalité pour lui.
+
+## Prérequis
+
+- Une Renson Endura Delta raccordée à votre réseau (Ethernet, ou le module Wi-Fi Renson), celle que
+  l'application Renson joint à la maison.
+- Son adresse IP. Donnez-lui une adresse fixe dans votre box : l'intégration la lit à cette adresse.
+- Gladys 5.1 ou plus récent.
+
+## Installation
+
+1. Dans Gladys, ouvrez **Intégrations → Installer depuis GitHub** et saisissez
+   `https://github.com/guim31/gladys-renson`.
+2. Ouvrez la configuration de l'intégration et saisissez l'adresse IP de l'unité.
+3. Ouvrez l'onglet **Découverte** et ajoutez l'unité à Gladys.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+| Champ                           | Rôle                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| Adresse IP de l'unité           | Une adresse, ou plusieurs séparées par des virgules (plusieurs unités).                  |
+| Intervalle de rafraîchissement  | Fréquence de lecture de l'unité : 10, 15, 30 (par défaut) ou 60 secondes.                |
+| Alerte filtre                   | Quand « Filtre à changer » se déclenche : à la fin, ou 7, 14 ou 30 jours avant.          |
+| Seuil de CO2                    | Le niveau du déclencheur « CO2 trop élevé » : 800 à 1500 ppm (1200 par défaut).          |
+| Langue des noms et des messages | Les noms des fonctionnalités (fixés à l'ajout de l'appareil) et les messages des scènes. |
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Le bouton **Vérifier les unités** lit toutes les adresses et indique les unités qui répondent.
 
-## Actions
+## Niveau et modes de ventilation
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Le **Niveau de ventilation** va de 0 à 4 : 1 à 4 sont les quatre niveaux de l'unité, 0 le niveau vacances
+(le minimum). Choisir un niveau met l'unité en mode manuel à ce niveau.
+
+Le **Mode de ventilation** a quatre valeurs :
+
+- **Auto (programme)** : l'unité suit son programme de la semaine et ses capteurs (réglage de l'application Renson).
+- **Manuel** : un niveau fixe, celui auquel tourne l'unité.
+- **Breeze** : le rafraîchissement nocturne d'été de Renson (l'unité prend le niveau et la température Breeze
+  réglés dans l'application).
+- **Vacances** : la ventilation minimale pendant votre absence.
+
+Revenir à **Auto (programme)** rend l'unité à son programme.
 
 ## Scènes
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Déclencheurs :
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- **Filtre à changer** : une fois, quand les jours restants du filtre atteignent l'alerte de la
+  configuration ; de nouveau seulement après la remise à zéro du compteur. Variables : jours restants, message.
+- **CO2 trop élevé** : quand le taux de CO2 franchit le seuil en montant ; réarmé 100 ppm en dessous. Un taux
+  déjà élevé au démarrage de l'intégration ne déclenche pas. Variables : CO2 (ppm), seuil, message.
 
-## Tableau de bord
+Actions :
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+- **Ventiler un moment** : un niveau (1 à 4) pendant 5 à 720 minutes, par la minuterie de l'unité, qui reprend
+  ensuite ce qu'elle faisait (après une douche, pendant la cuisine). Sortie : la fin du boost.
+- **Remettre à zéro le compteur du filtre** : après un changement de filtre, les jours restants reviennent à la
+  durée du filtre de l'unité. Sortie : les jours restants.
+
+Le niveau et le mode sont aussi des actions d'appareil ordinaires dans les scènes (« Contrôler un appareil »).
+
+## Widget du tableau de bord
+
+Le widget **Ventilation Renson** montre l'unité d'un coup d'œil : les tuiles CO2, humidité et températures, le
+mode, le niveau, la minuterie en cours, les jours restants du filtre (en orange près de la fin) et le bypass.
+Ses boutons : **Programme** (Auto), **Breeze**, **Boost** (niveau 4 pendant 15, 30 ou 60 minutes) et, masqué
+par défaut, **Filtre changé** (demande confirmation). Les réglages masquent les boutons inutiles.
+
+## Limites
+
+- Réseau local seulement : Gladys doit joindre l'unité à son adresse IP (pas de découverte).
+- L'intégration lit l'unité toutes les 10 à 60 secondes et n'écrit que ce que vous demandez. L'API locale n'a
+  pas de mot de passe : tout appareil de votre réseau peut la joindre, comme avec l'application Renson.
+- Le programme de la semaine, les réglages Breeze, les heures de jour et de nuit et les réglages de pollution
+  restent dans l'application Renson.
+- Le déclencheur CO2 demande l'option de capteur CO2.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Aucune unité Renson ne répond** : vérifiez l'adresse IP (ouvrez
+  `http://<adresse>/JSON/ModifiedItems?wsn=150324488709` depuis un ordinateur du réseau : il doit répondre une
+  longue liste JSON) et que Gladys est sur le même réseau.
+- **Une valeur manque** : l'unité ne la donne pas, ou hors limites (capteur non monté).
+- Logs : **Intégrations → Renson Endura Delta → Logs** ; `LOG_LEVEL=debug` pour chaque lecture.
+
+## Crédits
+
+L'API et ses formats viennent de la bibliothèque
+[renson-endura-delta](https://github.com/jimmyd-be/Renson-endura-delta-library) (MIT) de jimmyd-be, et de
+l'intégration Home Assistant `renson` (Apache 2.0). Renson et Endura sont des marques de Renson. Intégration
+sous licence Apache 2.0.

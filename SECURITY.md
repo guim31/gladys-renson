@@ -30,6 +30,11 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration talks to the Renson units at the addresses of its configuration, over plain HTTP on the
+local network: the local API of the unit has no authentication, so the integration stores no secret. Under
+`/data` it keeps the units seen (address, MAC address, type, firmware) and whether the filter alert was sent.
+It reaches nothing on the Internet.
+
 Out of scope: Gladys Assistant itself (see its
-[security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+[security policy](https://github.com/GladysAssistant/Gladys/security/policy)), and the Renson units and
+their firmware.

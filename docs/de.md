@@ -1,0 +1,114 @@
+# Renson Endura Delta
+
+Gladys liest und steuert eine **Renson Endura Delta** Lüftungsanlage mit Wärmerückgewinnung in deinem lokalen
+Netz, über die lokale API des Geräts (die, die die Renson-App zu Hause nutzt), ohne die Renson-Cloud.
+
+> Developed without the hardware: feedback welcome. Ohne die Hardware entwickelt: Rückmeldungen sind
+> willkommen. Die Integration folgt der Home-Assistant-Integration `renson` und den echten Antworten ihrer
+> Bibliothek. Sag uns, was funktioniert und was nicht:
+> [github.com/guim31/gladys-renson/issues](https://github.com/guim31/gladys-renson/issues).
+
+Keine Verbindung zu Renson.
+
+## Was du bekommst
+
+- Die Luftqualität: **CO2**, **Luftqualität (IAQ)** (ein CO2-Äquivalent in ppm), **Luftfeuchtigkeit**,
+  **Innentemperatur** (die aus dem Haus abgesaugte Luft) und **Außentemperatur**.
+- Die **Lüftungsstufe** (0 bis 4) und den **Lüftungsmodus**, beide aus Gladys und Szenen steuerbar.
+- Den Filter: **Filterlebensdauer** (Prozent) und **Filter (Resttage)**.
+- **Bypass offen** (der Sommer-Bypass lässt frische Luft ohne Wärmerückgewinnung herein) und **Frostschutz**.
+- Zwei Szenen-Auslöser, zwei Szenen-Aktionen und ein Dashboard-Widget.
+
+Ein Gerät ohne CO2- oder IAQ-Sensoroption (sein Typ nennt sie nicht) bekommt dafür keine Funktion.
+
+## Voraussetzungen
+
+- Eine Renson Endura Delta in deinem Netz (Ethernet oder das Renson-WLAN-Modul), die die Renson-App zu Hause
+  erreicht.
+- Die IP-Adresse des Geräts. Gib ihm eine feste Adresse im Router: Die Integration liest es unter dieser Adresse.
+- Gladys 5.1 oder neuer.
+
+## Installation
+
+1. Öffne in Gladys **Integrationen → Von GitHub installieren** und gib
+   `https://github.com/guim31/gladys-renson` ein.
+2. Öffne die Konfiguration der Integration und gib die IP-Adresse des Geräts ein.
+3. Öffne den Tab **Entdeckung** und füge das Gerät zu Gladys hinzu.
+
+## Konfiguration
+
+| Feld                              | Wirkung                                                                           |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| IP-Adresse des Geräts             | Eine Adresse oder mehrere, durch Kommas getrennt (mehrere Geräte).                |
+| Aktualisierungsintervall          | Wie oft das Gerät gelesen wird: 10, 15, 30 (Standard) oder 60 Sekunden.           |
+| Filterwarnung                     | Wann „Filter wechseln“ auslöst: am Ende oder 7, 14 oder 30 Tage vorher.           |
+| CO2-Schwelle                      | Der Wert des Auslösers „CO2 zu hoch“: 800 bis 1500 ppm (Standard 1200).           |
+| Sprache der Namen und Nachrichten | Die Namen der Funktionen (beim Hinzufügen festgelegt) und die Szenen-Nachrichten. |
+
+Die Taste **Geräte prüfen** liest alle Adressen und zeigt, welche Geräte antworten.
+
+## Lüftungsstufe und Modi
+
+Die **Lüftungsstufe** geht von 0 bis 4: 1 bis 4 sind die vier Stufen des Geräts, 0 ist die Urlaubsstufe (das
+Minimum). Eine Stufe zu wählen schaltet das Gerät auf manuell mit dieser Stufe.
+
+Der **Lüftungsmodus** hat vier Werte:
+
+- **Auto (Programm)**: Das Gerät folgt seinem Wochenprogramm und seinen Sensoren (Einstellung der Renson-App).
+- **Manuell**: eine feste Stufe, die, mit der das Gerät läuft.
+- **Breeze**: die sommerliche Nachtkühlung von Renson (das Gerät nutzt die in der App eingestellte
+  Breeze-Stufe und -Temperatur).
+- **Urlaub**: die minimale Lüftung, während du weg bist.
+
+Zurück auf **Auto (Programm)** gibt das Gerät seinem Programm zurück.
+
+## Szenen
+
+Auslöser:
+
+- **Filter wechseln**: einmal, wenn die Resttage des Filters die Warnung der Konfiguration erreichen; erneut
+  erst nach dem Zurücksetzen des Zählers. Variablen: Resttage, Nachricht.
+- **CO2 zu hoch**: wenn der CO2-Wert die Schwelle nach oben überschreitet; erneut scharf, sobald er 100 ppm
+  darunter liegt. Ein Wert, der beim Start der Integration schon hoch ist, löst nicht aus. Variablen: CO2 (ppm),
+  Schwelle, Nachricht.
+
+Aktionen:
+
+- **Eine Weile lüften**: eine Stufe (1 bis 4) für 5 bis 720 Minuten, über den Timer des Geräts, das danach
+  weitermacht wie vorher (nach dem Duschen, beim Kochen). Ausgabe: das Ende des Boosts.
+- **Filterzähler zurücksetzen**: Nach einem Filterwechsel gehen die Resttage auf das Filterintervall des
+  Geräts zurück. Ausgabe: die Resttage.
+
+Stufe und Modus sind in Szenen auch normale Geräteaktionen („Gerät steuern“).
+
+## Dashboard-Widget
+
+Das Widget **Renson-Lüftung** zeigt das Gerät auf einen Blick: die Kacheln CO2, Luftfeuchtigkeit und
+Temperaturen, den Modus, die Stufe, den laufenden Timer, die Resttage des Filters (orange kurz vor dem Ende)
+und den Bypass. Seine Tasten: **Programm** (Auto), **Breeze**, **Boost** (Stufe 4 für 15, 30 oder 60 Minuten)
+und, standardmäßig ausgeblendet, **Filter gewechselt** (mit Bestätigung). Die Einstellungen blenden Tasten aus,
+die du nicht brauchst.
+
+## Grenzen
+
+- Nur lokales Netz: Gladys muss das Gerät unter seiner IP-Adresse erreichen (keine automatische Suche).
+- Die Integration liest das Gerät alle 10 bis 60 Sekunden und schreibt nur, was du verlangst. Die lokale API
+  hat kein Passwort: Jedes Gerät in deinem Netz erreicht sie, wie bei der Renson-App.
+- Wochenprogramm, Breeze-Einstellungen, Tag- und Nachtzeiten und Verschmutzungseinstellungen bleiben in der
+  Renson-App.
+- Der CO2-Auslöser braucht die CO2-Sensoroption.
+
+## Fehlerbehebung
+
+- **Kein Renson-Gerät antwortet**: Prüfe die IP-Adresse (öffne
+  `http://<adresse>/JSON/ModifiedItems?wsn=150324488709` auf einem Computer im Netz: Es muss eine lange
+  JSON-Liste antworten) und ob Gladys im selben Netz ist.
+- **Ein Wert fehlt**: Das Gerät meldet ihn nicht oder außerhalb des Bereichs (Sensor nicht verbaut).
+- Protokolle: **Integrationen → Renson Endura Delta → Protokolle**; `LOG_LEVEL=debug` für jede Abfrage.
+
+## Danksagung
+
+Die API und ihre Formate stammen aus der Bibliothek
+[renson-endura-delta](https://github.com/jimmyd-be/Renson-endura-delta-library) (MIT) von jimmyd-be und aus der
+Home-Assistant-Integration `renson` (Apache 2.0). Renson und Endura sind Marken von Renson. Integration unter
+der Lizenz Apache 2.0.

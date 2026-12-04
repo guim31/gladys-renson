@@ -1,61 +1,108 @@
-# Demo Devices Template
+# Renson Endura Delta
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Gladys reads and drives a **Renson Endura Delta** heat-recovery ventilation unit on your local network,
+through the local API of the unit (the one the Renson app uses at home), without the Renson cloud.
+
+> Developed without the hardware: feedback welcome. The integration follows the Home Assistant `renson`
+> integration and the real answers of its library. Tell us what works and what does not:
+> [github.com/guim31/gladys-renson/issues](https://github.com/guim31/gladys-renson/issues).
+
+Not affiliated with Renson.
 
 ## What you get
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- The air quality: **CO2**, **Air quality (IAQ)** (a CO2 equivalent, in ppm), **Humidity**,
+  **Indoor temperature** (the air extracted from the house) and **Outdoor temperature**.
+- The **Ventilation level** (0 to 4) and the **Ventilation mode**, both controllable from Gladys and scenes.
+- The filter: **Filter life** (percent) and **Filter (days left)**.
+- **Bypass open** (the summer bypass lets fresh air in without heat recovery) and **Frost protection**.
+- Two scene triggers, two scene actions and a dashboard widget.
+
+A unit without the CO2 or IAQ sensor option (its type does not list them) gets no feature for it.
+
+## Requirements
+
+- A Renson Endura Delta connected to your network (Ethernet, or the Renson Wi-Fi module), the one the
+  Renson app reaches at home.
+- Its IP address. Give it a fixed address in your router: the integration reads it at that address.
+- Gladys 5.1 or later.
+
+## Installation
+
+1. In Gladys, open **Integrations → Install from GitHub** and enter `https://github.com/guim31/gladys-renson`.
+2. Open the integration configuration and enter the IP address of the unit.
+3. Open the **Discovery** tab and add the unit to Gladys.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+| Field                              | What it does                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| IP address of the unit             | One address, or several separated by commas (several units).                        |
+| Refresh interval                   | How often the unit is read: 10, 15, 30 (default) or 60 seconds.                     |
+| Filter warning                     | When the "Filter to replace" trigger fires: at the end, or 7, 14 or 30 days before. |
+| CO2 threshold                      | The level of the "CO2 too high" trigger: 800 to 1500 ppm (1200 by default).         |
+| Language of the names and messages | The feature names (set when the device is added) and the trigger messages.          |
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+The **Check the units** button reads every address at once and says which units answer.
 
-## Actions
+## Ventilation level and modes
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+The **Ventilation level** goes from 0 to 4: 1 to 4 are the four levels of the unit, 0 is the holiday level
+(the minimum). Setting a level puts the unit in manual mode at that level.
+
+The **Ventilation mode** has four values:
+
+- **Auto (program)**: the unit follows its week program and its sensors (the Renson app setting).
+- **Manual**: a fixed level, the one the unit runs at.
+- **Breeze**: the summer night cooling of Renson (the unit uses the breeze level and temperature set in the app).
+- **Holiday**: the minimum ventilation while you are away.
+
+Back to **Auto (program)** gives the unit back to its program.
 
 ## Scenes
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+Triggers:
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- **Filter to replace**: once, when the days left of the filter reach the warning of the configuration;
+  again only after the counter is reset. Variables: days left, message.
+- **CO2 too high**: when the CO2 level crosses the threshold upwards; armed again once it is 100 ppm under.
+  A level already high when the integration starts does not fire. Variables: CO2 (ppm), threshold, message.
 
-## Dashboard
+Actions:
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+- **Ventilate for a while**: a level (1 to 4) for 5 to 720 minutes, through the timer of the unit, which then
+  goes back to what it did (after a shower, while cooking). Output: the end of the boost.
+- **Reset the filter counter**: after a filter change, the days left go back to the filter interval of the
+  unit. Output: the days left.
+
+The level and the mode are also ordinary device actions in scenes ("Control a device").
+
+## Dashboard widget
+
+The **Renson ventilation** widget shows the unit at a glance: the CO2, humidity and temperature tiles, the
+mode, the level, the running timer, the filter days left (in orange near the end) and the bypass. Its buttons:
+**Program** (Auto), **Breeze**, **Boost** (level 4 for 15, 30 or 60 minutes) and, hidden by default,
+**Filter replaced** (asks for confirmation). Settings hide the buttons you do not want.
+
+## Limits
+
+- Local network only: Gladys must reach the unit at its IP address (no discovery).
+- The integration reads the unit every 10 to 60 seconds and writes only what you ask. The local API has no
+  password: anyone on your network can reach it, as with the Renson app.
+- The week program, the breeze settings, the day and night times and the pollution settings stay in the
+  Renson app.
+- The CO2 trigger needs the CO2 sensor option.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **No Renson unit answers**: check the IP address (open `http://<address>/JSON/ModifiedItems?wsn=150324488709`
+  from a computer of the network: it must answer a long JSON list) and that Gladys is on the same network.
+- **A value is missing**: the unit does not report it, or reports it out of range (a sensor not fitted).
+- Logs: **Integrations → Renson Endura Delta → Logs**; set `LOG_LEVEL=debug` for every read.
+
+## Credits
+
+The API and its formats come from the
+[renson-endura-delta](https://github.com/jimmyd-be/Renson-endura-delta-library) library (MIT) by jimmyd-be,
+and from the Home Assistant `renson` integration (Apache 2.0). Renson and Endura are trademarks of Renson.
+Integration under the Apache 2.0 licence.
