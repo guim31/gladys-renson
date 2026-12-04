@@ -1,177 +1,718 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Renson Endura Delta",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Renson Endura Delta ventilation on the local network: air quality, levels, Breeze, filter.",
+    "fr": "Ventilation Renson Endura Delta en local : qualité de l'air, niveaux, Breeze, filtre.",
+    "de": "Renson-Endura-Delta-Lüftung im lokalen Netz: Luftqualität, Stufen, Breeze, Filter.",
+    "es": "Ventilación Renson Endura Delta en la red local: calidad del aire, niveles, Breeze, filtro."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-renson:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-renson/main/cover.png",
+  "categories": ["climate", "environment"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connecting your unit",
+        "fr": "Connecter votre unité",
+        "de": "Gerät verbinden",
+        "es": "Conectar su unidad"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys reads the Renson Endura Delta on your local network, through the local API of the unit, without the Renson cloud. Connect the unit to your network (cable or Wi-Fi module) and enter its IP address below (a fixed address in your router is best). Not affiliated with Renson.",
+        "fr": "Gladys lit la Renson Endura Delta sur votre réseau local, par l'API locale de l'unité, sans le cloud Renson. Raccordez l'unité à votre réseau (câble ou module Wi-Fi) puis saisissez son adresse IP ci-dessous (une adresse fixe dans votre box est préférable). Sans lien avec Renson.",
+        "de": "Gladys liest die Renson Endura Delta in deinem lokalen Netz über die lokale API des Geräts, ohne die Renson-Cloud. Verbinde das Gerät mit deinem Netz (Kabel oder WLAN-Modul) und gib unten seine IP-Adresse ein (am besten eine feste Adresse im Router). Kein offizielles Renson-Produkt.",
+        "es": "Gladys lee la Renson Endura Delta en su red local, a través de la API local de la unidad, sin la nube de Renson. Conecte la unidad a su red (cable o módulo Wi-Fi) e introduzca su dirección IP abajo (mejor una dirección fija en su router). Sin relación con Renson."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-renson/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Einrichtungsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "hosts",
+      "type": "string",
+      "label": {
+        "en": "IP address of the unit",
+        "fr": "Adresse IP de l'unité",
+        "de": "IP-Adresse des Geräts",
+        "es": "Dirección IP de la unidad"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Several units: separate the addresses with commas. Your router lists the unit.",
+        "fr": "Plusieurs unités : séparez les adresses par des virgules. Votre box affiche l'unité.",
+        "de": "Mehrere Geräte: Trenne die Adressen durch Kommas. Dein Router zeigt das Gerät an.",
+        "es": "Varias unidades: separe las direcciones con comas. Su router muestra la unidad."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the unit is read.",
+        "fr": "Fréquence de lecture de l'unité.",
+        "de": "Wie oft das Gerät gelesen wird.",
+        "es": "Frecuencia de lectura de la unidad."
+      },
+      "required": false,
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 seconds",
+            "fr": "60 secondes",
+            "de": "60 Sekunden",
+            "es": "60 segundos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "filter_warning_days",
+      "type": "select",
+      "label": {
+        "en": "Filter warning",
+        "fr": "Alerte filtre",
+        "de": "Filterwarnung",
+        "es": "Aviso del filtro"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "When the \"Filter to replace\" trigger fires.",
+        "fr": "Quand le déclencheur « Filtre à changer » se déclenche.",
+        "de": "Wann der Auslöser „Filter wechseln“ auslöst.",
+        "es": "Cuándo se activa el disparador «Filtro por cambiar»."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "14",
+      "options": [
+        {
+          "value": "0",
+          "label": {
+            "en": "At the end of the filter life",
+            "fr": "À la fin de vie du filtre",
+            "de": "Am Ende der Filterlebensdauer",
+            "es": "Al final de la vida del filtro"
+          }
+        },
+        {
+          "value": "7",
+          "label": {
+            "en": "7 days before",
+            "fr": "7 jours avant",
+            "de": "7 Tage vorher",
+            "es": "7 días antes"
+          }
+        },
+        {
+          "value": "14",
+          "label": {
+            "en": "14 days before",
+            "fr": "14 jours avant",
+            "de": "14 Tage vorher",
+            "es": "14 días antes"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 days before",
+            "fr": "30 jours avant",
+            "de": "30 Tage vorher",
+            "es": "30 días antes"
+          }
+        }
+      ]
+    },
+    {
+      "key": "co2_threshold",
+      "type": "select",
+      "label": {
+        "en": "CO2 threshold",
+        "fr": "Seuil de CO2",
+        "de": "CO2-Schwelle",
+        "es": "Umbral de CO2"
+      },
+      "description": {
+        "en": "Level at which the \"CO2 too high\" trigger fires.",
+        "fr": "Niveau auquel le déclencheur « CO2 trop élevé » se déclenche.",
+        "de": "Wert, ab dem der Auslöser „CO2 zu hoch“ auslöst.",
+        "es": "Nivel en el que se activa el disparador «CO2 demasiado alto»."
+      },
+      "required": false,
+      "default": "1200",
+      "options": [
+        {
+          "value": "800",
+          "label": {
+            "en": "800 ppm",
+            "fr": "800 ppm",
+            "de": "800 ppm",
+            "es": "800 ppm"
+          }
+        },
+        {
+          "value": "1000",
+          "label": {
+            "en": "1000 ppm",
+            "fr": "1000 ppm",
+            "de": "1000 ppm",
+            "es": "1000 ppm"
+          }
+        },
+        {
+          "value": "1200",
+          "label": {
+            "en": "1200 ppm",
+            "fr": "1200 ppm",
+            "de": "1200 ppm",
+            "es": "1200 ppm"
+          }
+        },
+        {
+          "value": "1500",
+          "label": {
+            "en": "1500 ppm",
+            "fr": "1500 ppm",
+            "de": "1500 ppm",
+            "es": "1500 ppm"
+          }
+        }
+      ]
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names and messages",
+        "fr": "Langue des noms et des messages",
+        "de": "Sprache der Namen und Nachrichten",
+        "es": "Idioma de los nombres y mensajes"
+      },
+      "description": {
+        "en": "Feature names are set when the device is added to Gladys.",
+        "fr": "Les noms des fonctionnalités sont fixés à l'ajout de l'appareil dans Gladys.",
+        "de": "Die Namen der Funktionen werden beim Hinzufügen des Geräts zu Gladys festgelegt.",
+        "es": "Los nombres de las funciones se fijan al añadir el aparato a Gladys."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "check",
+      "label": {
+        "en": "Check the units",
+        "fr": "Vérifier les unités",
+        "de": "Geräte prüfen",
+        "es": "Comprobar las unidades"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "filter_due",
+      "label": {
+        "en": "Filter to replace",
+        "fr": "Filtre à changer",
+        "de": "Filter wechseln",
+        "es": "Filtro por cambiar"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The filter of the unit reaches the warning set in the configuration.",
+        "fr": "Le filtre de l'unité atteint l'alerte réglée dans la configuration.",
+        "de": "Der Filter des Geräts erreicht die in der Konfiguration eingestellte Warnung.",
+        "es": "El filtro de la unidad alcanza el aviso ajustado en la configuración."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Ventilation unit",
+            "fr": "Unité de ventilation",
+            "de": "Lüftungsgerät",
+            "es": "Unidad de ventilación"
+          },
+          "required": false
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "days_left",
+          "type": "number",
+          "label": {
+            "en": "Days left",
+            "fr": "Jours restants",
+            "de": "Resttage",
+            "es": "Días restantes"
+          }
+        },
+        {
+          "key": "message",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Message",
+            "fr": "Message",
+            "de": "Nachricht",
+            "es": "Mensaje"
+          }
+        }
+      ]
+    },
+    {
+      "key": "co2_high",
+      "label": {
+        "en": "CO2 too high",
+        "fr": "CO2 trop élevé",
+        "de": "CO2 zu hoch",
+        "es": "CO2 demasiado alto"
+      },
+      "description": {
+        "en": "The CO2 level crosses the threshold set in the configuration.",
+        "fr": "Le taux de CO2 dépasse le seuil réglé dans la configuration.",
+        "de": "Der CO2-Wert überschreitet die in der Konfiguration eingestellte Schwelle.",
+        "es": "El nivel de CO2 supera el umbral ajustado en la configuración."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Ventilation unit",
+            "fr": "Unité de ventilation",
+            "de": "Lüftungsgerät",
+            "es": "Unidad de ventilación"
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "co2",
+          "type": "number",
+          "label": {
+            "en": "CO2 (ppm)",
+            "fr": "CO2 (ppm)",
+            "de": "CO2 (ppm)",
+            "es": "CO2 (ppm)"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold (ppm)",
+            "fr": "Seuil (ppm)",
+            "de": "Schwelle (ppm)",
+            "es": "Umbral (ppm)"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Message",
+            "fr": "Message",
+            "de": "Nachricht",
+            "es": "Mensaje"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "boost",
+      "label": {
+        "en": "Ventilate for a while",
+        "fr": "Ventiler un moment",
+        "de": "Eine Weile lüften",
+        "es": "Ventilar un rato"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Runs a level for some minutes, then the unit goes back to what it did.",
+        "fr": "Lance un niveau pendant quelques minutes, puis l'unité reprend ce qu'elle faisait.",
+        "de": "Läuft einige Minuten auf einer Stufe, dann macht das Gerät weiter wie vorher.",
+        "es": "Pone un nivel durante unos minutos y luego la unidad vuelve a lo que hacía."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Ventilation unit",
+            "fr": "Unité de ventilation",
+            "de": "Lüftungsgerät",
+            "es": "Unidad de ventilación"
+          },
+          "required": true
+        },
+        {
+          "key": "level",
+          "type": "select",
+          "label": {
+            "en": "Level",
+            "fr": "Niveau",
+            "de": "Stufe",
+            "es": "Nivel"
+          },
+          "required": true,
+          "default": "4",
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "Level 1",
+                "fr": "Niveau 1",
+                "de": "Stufe 1",
+                "es": "Nivel 1"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "Level 2",
+                "fr": "Niveau 2",
+                "de": "Stufe 2",
+                "es": "Nivel 2"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "en": "Level 3",
+                "fr": "Niveau 3",
+                "de": "Stufe 3",
+                "es": "Nivel 3"
+              }
+            },
+            {
+              "value": "4",
+              "label": {
+                "en": "Level 4",
+                "fr": "Niveau 4",
+                "de": "Stufe 4",
+                "es": "Nivel 4"
+              }
+            }
+          ]
+        },
+        {
+          "key": "minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (minutes)",
+            "fr": "Durée (minutes)",
+            "de": "Dauer (Minuten)",
+            "es": "Duración (minutos)"
+          },
+          "required": true,
+          "default": 30,
+          "min": 5,
+          "max": 720
+        }
+      ],
+      "outputs": [
+        {
+          "key": "until",
+          "type": "string",
+          "label": {
+            "en": "End of the boost",
+            "fr": "Fin du boost",
+            "de": "Ende des Boosts",
+            "es": "Fin del impulso"
+          }
+        }
+      ]
+    },
+    {
+      "key": "reset_filter",
+      "label": {
+        "en": "Reset the filter counter",
+        "fr": "Remettre à zéro le compteur du filtre",
+        "de": "Filterzähler zurücksetzen",
+        "es": "Reiniciar el contador del filtro"
+      },
+      "description": {
+        "en": "After a filter change: the days left go back to the filter interval.",
+        "fr": "Après un changement de filtre : les jours restants reviennent à la durée du filtre.",
+        "de": "Nach einem Filterwechsel: Die Resttage gehen auf das Filterintervall zurück.",
+        "es": "Tras cambiar el filtro: los días restantes vuelven a la duración del filtro."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Ventilation unit",
+            "fr": "Unité de ventilation",
+            "de": "Lüftungsgerät",
+            "es": "Unidad de ventilación"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "days",
+          "type": "number",
+          "label": {
+            "en": "Days left",
+            "fr": "Jours restants",
+            "de": "Resttage",
+            "es": "Días restantes"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "ventilation",
+      "label": {
+        "en": "Renson ventilation",
+        "fr": "Ventilation Renson",
+        "de": "Renson-Lüftung",
+        "es": "Ventilación Renson"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Air quality, mode, level, filter, and one-tap program, Breeze and boost.",
+        "fr": "Qualité de l'air, mode, niveau, filtre, et programme, Breeze et boost en un geste.",
+        "de": "Luftqualität, Modus, Stufe, Filter und Programm, Breeze und Boost mit einem Tipp.",
+        "es": "Calidad del aire, modo, nivel, filtro, y programa, Breeze e impulso en un toque."
+      },
+      "icon": "wind",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Ventilation unit",
+            "fr": "Unité de ventilation",
+            "de": "Lüftungsgerät",
+            "es": "Unidad de ventilación"
+          },
+          "required": true
+        },
+        {
+          "key": "boost_minutes",
+          "type": "select",
+          "label": {
+            "en": "Boost button duration",
+            "fr": "Durée du bouton Boost",
+            "de": "Dauer der Boost-Taste",
+            "es": "Duración del botón de impulso"
+          },
+          "required": false,
+          "default": "30",
+          "options": [
+            {
+              "value": "15",
+              "label": {
+                "en": "15 minutes",
+                "fr": "15 minutes",
+                "de": "15 Minuten",
+                "es": "15 minutos"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 minutes",
+                "fr": "30 minutes",
+                "de": "30 Minuten",
+                "es": "30 minutos"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "60 minutes",
+                "fr": "60 minutes",
+                "de": "60 Minuten",
+                "es": "60 minutos"
+              }
+            }
+          ]
+        },
+        {
+          "key": "buttons",
+          "type": "multi_select",
+          "label": {
+            "en": "Buttons",
+            "fr": "Boutons",
+            "de": "Tasten",
+            "es": "Botones"
+          },
+          "required": false,
+          "default": ["program", "breeze", "boost"],
+          "options": [
+            {
+              "value": "program",
+              "label": {
+                "en": "Program",
+                "fr": "Programme",
+                "de": "Programm",
+                "es": "Programa"
+              }
+            },
+            {
+              "value": "breeze",
+              "label": {
+                "en": "Breeze",
+                "fr": "Breeze",
+                "de": "Breeze",
+                "es": "Breeze"
+              }
+            },
+            {
+              "value": "boost",
+              "label": {
+                "en": "Boost",
+                "fr": "Boost",
+                "de": "Boost",
+                "es": "Impulso"
+              }
+            },
+            {
+              "value": "filter_reset",
+              "label": {
+                "en": "Filter replaced",
+                "fr": "Filtre changé",
+                "de": "Filter gewechselt",
+                "es": "Filtro cambiado"
+              }
+            }
+          ]
+        },
+        {
+          "key": "show_tiles",
+          "type": "boolean",
+          "label": {
+            "en": "Show the measurement tiles",
+            "fr": "Afficher les tuiles de mesure",
+            "de": "Messwert-Kacheln anzeigen",
+            "es": "Mostrar las casillas de medida"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_status",
+          "type": "boolean",
+          "label": {
+            "en": "Show the status list",
+            "fr": "Afficher la liste d'état",
+            "de": "Statusliste anzeigen",
+            "es": "Mostrar la lista de estado"
+          },
+          "required": false,
+          "default": true
+        }
+      ],
+      "action_timeout_seconds": 20
     }
   ]
 }

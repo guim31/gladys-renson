@@ -32,15 +32,21 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        registers every handler on the SDK (or its fake), returns the hub
+src/hub.js                        RensonHub: links per address, records per unit (MAC), reads, states,
+                                  commands, triggers filter_due / co2_high, transports, status
+src/renson/client.js              HTTP client of the local API (GET ModifiedItems, POST Vars)
+src/renson/unit.js                fields, formats, identity, sensor options, readings
+src/devices.js                    Gladys device and features of a unit, names (4 languages), values
+src/scenes.js                     scene actions boost / reset_filter
+src/widgets.js                    widget `ventilation`
+src/texts.js                      messages (4 languages), ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/store.js, src/problems.js     /data persistence; one log line per failure and per recovery
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (en and fr mandatory)
+scripts/fake-renson.mjs           the fake unit of the tests as a server, to try without hardware
+test/                             node --test, against the SDK's fake Gladys and fake units over HTTP
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +265,38 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Intégration Renson Endura Delta
+
+- **API locale** (bibliothèque `renson-endura-delta`, MIT, utilisée par l'intégration HA `renson`) :
+  `GET /JSON/ModifiedItems?wsn=150324488709` rend `{ ModifiedItems: [{ Name, Index, Value }] }`, toutes les
+  valeurs en texte ; `POST /JSON/Vars/<Name>?index0=0&index1=0&index2=0` avec `{"Value": "…"}` en écrit une.
+  Pas d'authentification. Le `wsn` est la constante de la bibliothèque. Les noms répétés (programme de la
+  semaine, liste d'erreurs) ont un `Index` : seul `[0,0,0]` est lu. Les valeurs reçues sont **fusionnées**
+  dans un cache par adresse, au cas où `ModifiedItems` ne rendrait que ce qui a changé (non vérifié).
+- **Identité** : le `MAC` de la réponse (12 chiffres hexadécimaux) ; type d'external id `ventilation`. Sans
+  MAC, repli sur l'adresse (`host-…`, non persisté).
+- **Options de capteurs** lues dans `Device type` (« ED 330 T2/B2 L SHT IAQ CO2 W02 ») : pas de
+  fonctionnalité CO2 / IAQ sans le jeton ; un type absent garde ce que la réponse contient. Hypothèse.
+- **Niveau** : `Current ventilation level` = « Auto Level3 », « Manual Level2 »… (dernier mot) ; `Breeze` →
+  niveau Breeze (`Breeze level`, comme HA) ; `Holiday` → 0. `fan/speed` 0-4 en écriture : 0 → `Holiday`,
+  1-4 → `Manual level` = `LevelN`. **Mode** (`text/select`) lu dans `Manual level` : `Off` = auto (programme),
+  `LevelN` = manuel, `Breeze`, `Holiday`. Les formats « Manual LevelN » et « Timer LevelN » de
+  `Current ventilation level` sont supposés (le dernier mot seul compte).
+- **Boost** = minuterie de l'unité (`Ventilation timer` = « 30 min Level4 », comme `set_timer_level`) : rien à
+  restaurer côté conteneur. **Filtre** : `Filter remaining time` ← `Filter preset time` (`reset_filter` de la
+  bibliothèque) ; durée de vie en % = restant / préréglage.
+- **IAQ** publié en `co2-sensor/integer` ppm (équivalent CO2, comme l'unité HA) : `voc-sensor` n'accepte que
+  les ppb. `T21bis` (-63 °C dans la vraie réponse) n'est pas lu ; une température hors [-50, 80] est ignorée.
+- **Déclencheurs** : `filter_due` une fois par filtre (état persisté dans `/data`, réarmé quand les jours
+  remontent) ; `co2_high` au franchissement montant, réarmé sous seuil − 100 ppm, jamais à la première
+  lecture (pas persisté : un redémarrage avec un CO2 déjà haut ne déclenche pas). Limite connue : le réarmement de
+  `filter_due` demande des jours restants au-dessus de ceux du déclenchement ; une durée de filtre réglée sous le
+  seuil d'alerte ne réarme donc jamais (cas absurde, laissé tel quel).
+- **Boost** : `boostUntil` / `boostTimer` (fin et contenu de la minuterie écrite ici) sont oubliés dès que
+  l'unité montre une autre minuterie ou plus aucune ; une minuterie lancée depuis l'app Renson s'affiche donc
+  toujours.
+- **Polling** : minuteur du conteneur (10 à 60 s, 30 par défaut comme HA) pour les unités ajoutées ; une
+  unité non ajoutée n'est relue que toutes les 5 min (onglet Découverte).
+- **Widget** : budget de 8 composants ; les tuiles (CO2, humidité, températures) cèdent la place aux boutons
+  affichés (légende + statut + boutons + tuiles ≤ 8).
